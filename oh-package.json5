@@ -1,8 +1,7 @@
 {
+  "modelVersion": "6.0.0",
   "name": "harmony-demo",
-  "version": "1.0.0",
-  "description": "环信 UIKit 鸿蒙 Demo",
-  "dependencies": {
-    "@easemob/chatsdk": "file:./libs/chatsdk-1.8.1.har"
-  }
+  "version": "0.2.0",
+  "description": "环信 UIKit 5.x 鸿蒙端集成示例 Demo",
+  "dependencies": {}
 }
