@@ -19,11 +19,16 @@ import {
   Ops,
   PageIds,
   EventNames,
+  MessageTypeIds,
   CatalogIntents,
   Conversation,
   ContactRequest,
   ContactRequestStatus,
   ConversationType,
+  Message,
+  MessageType,
+  Location,
+  LocationViewInput,
   User,
   ContactSearchUserInput,
   ContactSearchUserOutput,
@@ -48,6 +53,77 @@ import {
   updateMyProfile,
   searchDemoUsers,
 } from '../demoAuthService';
+import { SERVER_DEMO_BASE } from '../easemobConfig';
+
+/** 构造 server-demo 动态地图 PNG 缩略图地址（供 beforeSend/afterReceive 与自定义位置气泡复用） */
+function buildDemoMapThumbUrl(loc: Location): string {
+  const name = (loc.name !== undefined && loc.name.length > 0) ? loc.name : '位置';
+  return SERVER_DEMO_BASE + '/api/mock-map?lat=' + String(loc.latitude) + '&lng=' + String(loc.longitude) + '&name=' + encodeURIComponent(name);
+}
+
+/** 微信风位置消息地图卡片自定义渲染器（发送方与接收方统一渲染 ext.thumbnailUrl 动态地图 PNG） */
+@Builder
+function DemoLocationBubbleBuilder(msg: Message) {
+  Column({ space: 0 }) {
+    Column({ space: 2 }) {
+      Text(
+        msg.location !== undefined && msg.location.name !== undefined && msg.location.name.length > 0
+          ? msg.location.name
+          : '示例位置'
+      )
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(EmColors.ink)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+
+      Text(
+        msg.location !== undefined && msg.location.address !== undefined && msg.location.address.length > 0
+          ? msg.location.address
+          : (msg.location !== undefined
+            ? (msg.location.latitude.toFixed(4) + ', ' + msg.location.longitude.toFixed(4))
+            : '')
+      )
+        .fontSize(11.5)
+        .fontColor(EmColors.muted)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12, top: 10, bottom: 8 })
+    .alignItems(HorizontalAlign.Start)
+
+    Stack({ alignContent: Alignment.Center }) {
+      if (
+        (msg.ext['thumbnailUrl'] !== undefined && msg.ext['thumbnailUrl'].length > 0) ||
+        msg.location !== undefined
+      ) {
+        Image(
+          (msg.ext['thumbnailUrl'] !== undefined && msg.ext['thumbnailUrl'].length > 0)
+            ? msg.ext['thumbnailUrl']
+            : buildDemoMapThumbUrl(msg.location!)
+        )
+          .width('100%')
+          .height('100%')
+          .objectFit(ImageFit.Cover)
+      } else {
+        Text('📍 地图')
+          .fontSize(12)
+          .fontColor(EmColors.muted)
+      }
+    }
+    .width('100%')
+    .height(110)
+    .backgroundColor(EmColors.brandSoft)
+  }
+  .width(230)
+  .backgroundColor(EmColors.surface)
+  .borderRadius(12)
+  .border({ width: 0.8, color: EmColors.line })
+  .clip(true)
+}
 
 @Entry
 @Component
@@ -127,6 +203,44 @@ struct Index {
             return { items: users };
           }
         );
+
+        // 位置消息扩展点示范：beforeSend 写入 ext['thumbnailUrl']，afterReceive 兜底补齐，注册自定义地图卡片渲染器与 locationView
+        emKit.addBeforeSend(async (msg: Message): Promise<Message | null> => {
+          if (msg.type === MessageType.Location && msg.location !== undefined) {
+            if (msg.ext['thumbnailUrl'] === undefined || msg.ext['thumbnailUrl'].length === 0) {
+              msg.ext['thumbnailUrl'] = buildDemoMapThumbUrl(msg.location);
+            }
+          }
+          return msg;
+        });
+        emKit.addAfterReceive(async (msg: Message): Promise<Message | null> => {
+          if (msg.type === MessageType.Location && msg.location !== undefined) {
+            if (msg.ext['thumbnailUrl'] === undefined || msg.ext['thumbnailUrl'].length === 0) {
+              msg.ext['thumbnailUrl'] = buildDemoMapThumbUrl(msg.location);
+            }
+          }
+          return msg;
+        });
+        emKit.registerMessageBubbleRenderer(
+          MessageTypeIds.location,
+          wrapBuilder(DemoLocationBubbleBuilder)
+        );
+        emKit.override(Ops.locationView, async (input: LocationViewInput): Promise<void> => {
+          const loc = input.location;
+          const title = (loc.name !== undefined && loc.name.length > 0) ? loc.name : '位置';
+          const addr = (loc.address !== undefined && loc.address.length > 0) ? loc.address : '';
+          AlertDialog.show({
+            title: '位置详情',
+            message: title + (addr.length > 0 ? '\n' + addr : '') + '\n(' + String(loc.latitude) + ', ' + String(loc.longitude) + ')',
+            autoCancel: true,
+            alignment: DialogAlignment.Center,
+            confirm: {
+              value: '知道了',
+              fontColor: EmColors.brand,
+              action: (): void => {},
+            },
+          });
+        });
 
         // 绑定会话点击 → 打开聊天页
         emKit.intents.bind(CatalogIntents.conversationTap, (p: ConversationTapPayload): void => {

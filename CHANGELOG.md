@@ -1,5 +1,16 @@
 # 变更日志 (CHANGELOG)
 
+## [0.3.2] - 2026-12-20
+
+- **修改人**：鸿蒙端富媒体气泡同步工程师（Antigravity）
+- **版本说明**：参照 `ios-demo` `v0.2.1` 标准，同步接入 `@emkit/harmony` `0.3.2`，完整示范位置消息地图卡片收发双向扩展点闭环。
+- **变更内容**：
+  - **位置消息地图卡片示范（`Index.ets`）**：
+    - 通过 `emKit.addBeforeSend` 与 `emKit.addAfterReceive` 为 `MessageType.Location` 消息自动写入/兜底补齐 `ext['thumbnailUrl']`（指向 `http://127.0.0.1:3000/api/mock-map?lat=...&lng=...&name=...`）；
+    - 通过 `emKit.registerMessageBubbleRenderer(MessageTypeIds.location, wrapBuilder(DemoLocationBubbleBuilder))` 注册微信风位置地图卡片自定义渲染器，在发送方与接收方统一真实渲染 `ext.thumbnailUrl` 动态地图 PNG；
+    - 通过 `emKit.override(Ops.locationView, ...)` 点击位置卡片弹窗展示位置名称、地址与经纬度详情。
+  - **版本升级**：迭代 `oh-package.json5`、`entry/oh-package.json5` 与 `AppScope/app.json5` 至 `0.3.2`（`versionCode: 5`）。
+
 ## [0.3.1] - 2026-12-20
 
 - **修改人**：鸿蒙端全量交互测试工程师（Antigravity）
