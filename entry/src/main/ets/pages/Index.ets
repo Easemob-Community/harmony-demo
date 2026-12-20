@@ -33,6 +33,8 @@ import {
   NewChatContactTapPayload,
   ContactTapPayload,
   FeatureUnavailablePayload,
+  FeatureCustomPayload,
+  ComposerPlusActions,
   FeedbackPayload,
   ConnectionChangedPayload,
   KitConnectionState,
@@ -92,9 +94,10 @@ struct Index {
     emKitSdk.setup(ChatClient.getInstance(), {
       tokenProvider: async (userId: string): Promise<string> => {
         const resp = await fetchDemoToken(userId, self._passwordCache);
-        self._sessionToken = resp.sessionToken;
-        self._myNickname = resp.nickname.length > 0 ? resp.nickname : userId;
-        self._mySignature = resp.signature;
+        self._sessionToken = resp.sessionToken !== undefined ? resp.sessionToken : '';
+        const nick = resp.nickname !== undefined ? resp.nickname : '';
+        self._myNickname = nick.length > 0 ? nick : userId;
+        self._mySignature = resp.signature !== undefined ? resp.signature : '';
         return resp.token;
       },
       navAdapter: navAdapter,
@@ -177,6 +180,23 @@ struct Index {
           if (p.type === ConversationType.Group) {
             const gp: GroupPageParam = { groupId: p.conversationId };
             self._navStack.pushPathByName(PageIds.groupDetail, gp as Object);
+          } else {
+            // 单聊点击右上角「详情」展示单聊对象信息，避免点击无反应
+            const cachedUser = emKitSdk.dataLayer.getUser(p.conversationId);
+            const displayName = (cachedUser !== undefined && cachedUser.nickname !== undefined && cachedUser.nickname.length > 0)
+              ? cachedUser.nickname
+              : p.conversationId;
+            AlertDialog.show({
+              title: '聊天详情',
+              message: '单聊对象：' + displayName + '\n用户 ID：' + p.conversationId,
+              autoCancel: true,
+              alignment: DialogAlignment.Center,
+              confirm: {
+                value: '知道了',
+                fontColor: EmColors.brand,
+                action: (): void => {},
+              },
+            });
           }
         });
         emKit.intents.bind(CatalogIntents.groupDetailMembersTap, (p: GroupDetailMembersTapPayload): void => {
@@ -226,13 +246,35 @@ struct Index {
       self._showHint('下期见（' + p.feature + '）');
     });
 
-    // 监听 kit 反馈事件（如复制成功、语音提示）
+    // 监听未接入原生选择器/录音器的占位动作事件，确保每个加号面板与语音按钮都有清晰反馈
+    emKit.onEvent(EventNames.featureCustom, (payload: Object): void => {
+      const p = payload as FeatureCustomPayload;
+      if (p.actionId === ComposerPlusActions.image) {
+        self._showHint('相册：请接入媒体选择插件（override Ops.mediaPickImage）');
+      } else if (p.actionId === ComposerPlusActions.camera) {
+        self._showHint('拍摄：请接入相机拍摄插件（override Ops.mediaCapture）');
+      } else if (p.actionId === ComposerPlusActions.video) {
+        self._showHint('视频：请接入视频选择插件（override Ops.mediaPickVideo）');
+      } else if (p.actionId === ComposerPlusActions.file) {
+        self._showHint('文件：请接入文件选择插件（override Ops.filePick）');
+      } else if (p.actionId === ComposerPlusActions.card) {
+        self._showHint('名片：请接入联系人选择插件（override Ops.contactPick）');
+      } else if (p.actionId === 'voice.record') {
+        self._showHint('语音：请接入麦克风录音插件（override Ops.voiceRecord）');
+      } else {
+        self._showHint('自定义扩展入口：' + p.actionId);
+      }
+    });
+
+    // 监听 kit 反馈事件（如复制成功、撤回失败等）
     emKit.onEvent(EventNames.feedback, (payload: Object): void => {
       const p = payload as FeedbackPayload;
       if (p.kind === 'copied') {
         self._showHint('已复制到剪贴板');
+      } else if (p.kind === 'error') {
+        self._showHint(p.messageKey === 'recall_failed' ? '撤回失败（可能已超过可撤回时限）' : '操作失败');
       } else if (p.kind === 'voice') {
-        self._showHint('请点击加号面板发送语音消息');
+        self._showHint('语音：请接入麦克风录音插件');
       }
     });
   }
@@ -552,6 +594,9 @@ struct Index {
               Text('保持登录状态')
                 .fontSize(13)
                 .fontColor(EmColors.muted)
+                .onClick(() => {
+                  this._keepLoggedIn = !this._keepLoggedIn;
+                })
               Blank()
             }
             .width('100%')

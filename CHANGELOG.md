@@ -1,5 +1,15 @@
 # 变更日志 (CHANGELOG)
 
+## [0.3.1] - 2026-12-20
+
+- **修改人**：鸿蒙端全量交互测试工程师（Antigravity）
+- **版本说明**：同步接入 `@emkit/harmony` `0.3.1`，修复全量点击交互审查与真实 `server-demo` 联调中发现的交互与容错问题。
+- **变更内容**：
+  - **防御式登录响应解析（`Index.ets`）**：对 `tokenProvider` 返回的 `nickname` / `signature` / `sessionToken` 增加 `undefined` 判空保护，避免服务端缺失可选字段时抛出运行时异常。
+  - **单聊详情点击响应（`Index.ets`）**：补齐 `CatalogIntents.chatInfoTap` 单聊分支弹窗展示对方昵称与用户 ID，消除单聊页点击右上角「详情」无反应问题。
+  - **加号面板与语音全量反馈（`Index.ets`）**：新增监听 `EventNames.featureCustom` 与 `EventNames.feedback`（`kind: 'error'`），确保 9 个加号面板入口、语音按钮及消息撤回异常均有清晰提示。
+  - **交互细节优化**：为「保持登录状态」文本绑定点击切换事件。
+
 ## [0.3.0] - 2026-12-20
 
 - **修改人**：鸿蒙端同步工程师（Antigravity）
