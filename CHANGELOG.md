@@ -1,5 +1,15 @@
 # 变更日志 (CHANGELOG)
 
+## [0.3.3] - 2026-12-20
+
+- **修改人**：鸿蒙端精细打磨工程师（Antigravity）
+- **修改时间**：2026-12-20
+- **修改版本**：`0.3.3`
+- **版本说明**：同步接入 `@emkit/harmony` `0.3.3`，获得底部输入栏图标尺寸统一与多行 `TextArea` 底对齐、文件卡片收发方文案区分以及图片/视频/文件/语音全附件上传与下载双进度能力。
+- **变更内容**：
+  - **版本升级**：迭代 `oh-package.json5`、`entry/oh-package.json5` 与 `AppScope/app.json5` 至 `0.3.3`（`versionCode: 6`）。
+  - **构建验证**：`hvigorw assembleHap -p module=entry@default` 0 编译错误构建通过。
+
 ## [0.3.2] - 2026-12-20
 
 - **修改人**：鸿蒙端富媒体气泡同步工程师（Antigravity）
