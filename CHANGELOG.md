@@ -1,5 +1,16 @@
 # 变更日志 (CHANGELOG)
 
+## [0.3.0] - 2026-12-20
+
+- **修改人**：鸿蒙端同步工程师（Antigravity）
+- **版本说明**：升级 `harmony-demo` 至 `0.3.0`，对齐父仓库设计稿 `01`/`01b` 及 iOS 端 `v0.2.0` 验收标准，同步接入 `@emkit/harmony` `0.3.0`。
+- **变更内容**：
+  - **标准登录 / 注册页（`Index.ets` + `demoAuthService.ets`）**：翡翠绿圆角品牌标「环」、登录/注册分段切换胶囊、用户名与密码显隐切换、保持登录状态、注册模式确认密码与选填昵称、「注册并登录」一键闭环（对接 `server-demo` `/api/register`、`/api/login`、`/api/me`）。
+  - **三 Tab 主框架与「我的」页**：自定义底部导航栏「消息」「通讯录」「我的」（翡翠绿选中态 + 消息总未读红点 + 好友申请红点）；「我的」页支持展示与编辑昵称/个人签名（对接 `GET/PATCH /api/me`）以及带二次确认弹窗的退出登录。
+  - **真模糊搜索与全量路由接入**：通过 `emKit.override(Ops.contactSearchUser, ...)` 对接 `server-demo` `/api/users/search` 实现添加好友页真模糊搜索；绑定添加好友页、多选发起群聊页、反馈事件与后续期「下期见」提示。
+  - **键盘避让**：`EntryAbility.ets` 启用 `KeyboardAvoidMode.RESIZE`，保障聊天页软键盘弹起时的布局体验。
+  - **构建验证**：`hvigorw assembleHap -p module=entry@default` 0 错误构建通过。
+
 ## [0.2.0] - 2026-12-20
 
 - **修改人**：鸿蒙端主程（Antigravity）
